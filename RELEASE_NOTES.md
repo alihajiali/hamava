@@ -1,32 +1,43 @@
-## Hamava 1.0.0
+## Hamava 0.0.3
 
-The first public release of Hamava: a multilingual desktop dubbing studio
-powered by Gemini, with Live and Studio TTS modes.
+### What's new
 
-### Highlights
-
-- No separate Python, Node.js or FFmpeg installation for desktop users.
-- Resumable processing, synchronized audio, subtitles and notes.
-- English and Persian UI; dark mode and English are the defaults.
-- Automatic general voice-style matching. Exact replication requires recorded consent.
-- API keys are encrypted locally; media is processed by Google's Gemini service.
+- **HTTP proxy support:** route Studio and Live traffic through your proxy.
+  Enter an address and optional username/password in **More settings → Network**,
+  or paste a full proxy URL. Connection settings are saved with local encryption.
+- **Continuous activity logs:** read the full report in one scrollable view.
+  New messages follow automatically; scrolling up preserves your reading position.
+- **macOS launch fix:** rebuilt app bundles and included media tools have valid
+  ad-hoc signatures and Electron runtime entitlements. Apple Silicon DMG installation,
+  GUI startup and media processing were tested locally. macOS installers are also
+  checked during builds.
+- **Clearer English and Persian guides:** download, dubbing modes, voice options
+  and connection settings are explained for everyday use.
 
 ### Choose your download
 
-- **Windows x64:** Intel/AMD 64-bit. `setup.exe` or `portable.exe`.
-- **Windows ia32:** 32-bit Windows x86 (Electron 43 is the final supported series).
-- **Windows arm64:** Windows 11 on ARM. The app is ARM64; FFmpeg/FFprobe run through x64 emulation.
-- **macOS x64:** Intel Macs. DMG or ZIP.
-- **macOS arm64:** Apple Silicon. DMG or ZIP.
+- **Windows x64:** Intel/AMD 64-bit; setup or portable EXE.
+- **Windows ia32:** 32-bit Windows x86.
+- **Windows arm64:** Windows 11 on ARM; included media tools use x64 emulation.
+- **macOS arm64:** Apple Silicon (M series); DMG or ZIP.
+- **macOS x64:** Intel Macs; DMG or ZIP.
 - **Linux x64 / arm64:** AppImage, DEB or TAR.GZ.
-- **Linux armv7l:** 32-bit ARMv7 TAR.GZ; cross-packaged with media checks under QEMU.
+- **Linux armv7l:** 32-bit ARMv7 TAR.GZ.
 
-These are unsigned community builds. Windows SmartScreen and macOS Gatekeeper
-may show publisher warnings. Signing/notarization is not configured in this release.
+Windows builds are unsigned. macOS builds use ad-hoc signing and are not
+notarized by Apple; the operating system may still request confirmation on
+first launch. This release does not provide a verified publisher identity.
 
-Verify downloads against `SHA256SUMS.txt`. Internet access, a Gemini API key
-and model availability in your account/region are required for dubbing; API
-usage may be billed by Google.
+Verify downloads against `SHA256SUMS.txt`. Dubbing requires internet access,
+a Gemini API key and available model quota. API usage may be billed by Google.
+The application source is MIT licensed; bundled media tools and fonts retain
+their upstream licenses.
 
-The application source is MIT licensed. Bundled media tools and fonts retain
-their upstream licenses; see `THIRD_PARTY_NOTICES.md` in the repository and app.
+### فارسی
+
+- پشتیبانی از پروکسی HTTP با نام کاربری و رمز، برای Studio و Live؛ از بخش
+  **تنظیمات بیشتر ← شبکه** قابل تنظیم است و اطلاعات ورود رمزگذاری می‌شوند.
+- نمایش پیوستهٔ گزارش فعالیت با اسکرول، دنبال‌کردن پیام‌های جدید و حفظ موقعیت مطالعه.
+- اصلاح امضای بستهٔ مک و ابزارهای همراه؛ نصب از DMG و اجرای برنامه روی
+  Apple Silicon آزمایش شد. این امضای محلی جایگزین تأیید رسمی اپل نیست.
+- بازنویسی راهنمای فارسی و انگلیسی با تمرکز بر استفاده از محصول.
