@@ -152,20 +152,21 @@ npm run dist              # installers/archives for this machine
 ## Automated builds and releases
 
 Every branch push and pull request runs validation and the eight-target package
-matrix. Finished packages are available as workflow artifacts for **14 days**.
-Older runs for the same branch are canceled when a newer push arrives.
+matrix. Finished packages are also kept as workflow artifacts for **14 days**.
 
-To publish a release:
+Every successful push to `main` (or manual run on `main`) automatically
+publishes a new GitHub Release with all installers, archives and
+`SHA256SUMS.txt`. The latest stable release's patch number increases by one:
+`0.0.1 → 0.0.2`. Its tag style is preserved, including an optional `v` prefix.
+With no previous stable release, the package version is used.
 
-1. Update `gui/package.json`, its lockfile, `CHANGELOG.md`, and `RELEASE_NOTES.md`.
-2. Commit and push the source.
-3. Create and push a matching version tag, for example `v1.0.0`.
-
-The workflow refuses a tag that does not match the application version. A tag
-build publishes a GitHub Release **only after all target packages succeed**,
-with the installers/archives and a combined SHA-256 manifest. The release job
-uses the built-in `GITHUB_TOKEN`; no personal access token or Gemini key is
-needed in Actions. Fork PR jobs have read-only repository permissions.
+The chosen version is applied to package metadata before building, so installer
+names and the application version match the release. No version commit or
+manual tag is needed. Update `RELEASE_NOTES.md` before pushing when needed.
+Main-branch runs are serialized to prevent version collisions. Rerunning the
+same released commit reuses its release and replaces its assets. Other branches
+and pull requests only build artifacts. The release is published only after all
+eight target packages succeed, using the built-in `GITHUB_TOKEN`.
 
 Architecture definitions live in [the build matrix](.github/build-targets.json),
 packaging in [electron-builder.yml](gui/electron-builder.yml), and automation in
@@ -198,7 +199,7 @@ cli/                 Earlier Python CLI; not required or shipped by the desktop 
   MP4 first. Hamava preserves the original video stream rather than silently
   re-encoding it.
 - **No release assets yet:** the build matrix must complete successfully before
-  the tag release is published. Branch builds are under Actions artifacts.
+  the automatic release is published. Other branch builds are under Actions artifacts.
 
 ## License
 
