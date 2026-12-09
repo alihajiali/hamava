@@ -1,0 +1,136 @@
+name: Desktop builds and releases
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+jobs:
+  validate:
+    name: Validate source and release version
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    defaults:
+      run:
+        working-directory: gui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: gui/package-lock.json
+      - run: npm ci --include=optional
+      - run: npm run check
+      - run: npm test
+      - name: Validate tag and build matrix
+        id: matrix
+        shell: bash
+        run: node scripts/release-info.cjs
+      - name: Check desktop interface
+        run: xvfb-run -a ./node_modules/.bin/electron --no-sandbox scripts/ui-smoke.cjs
+      - name: Check network transport without API usage
+        run: xvfb-run -a ./node_modules/.bin/electron --no-sandbox scripts/utility-smoke.cjs
+  build:
+    name: Package ${{ matrix.id }}
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.validate.outputs.matrix) }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    defaults:
+      run:
+        working-directory: gui
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          architecture: ${{ matrix.node_arch }}
+          cache: npm
+          cache-dependency-path: gui/package-lock.json
+      - name: Configure ARMv7 media execution
+        if: matrix.arch == 'armv7l'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+      - name: Install ARMv7 runtime libraries
+        if: matrix.arch == 'armv7l'
+        run: |
+          sudo dpkg --add-architecture armhf
+          sudo apt-get update
+          sudo apt-get install -y libc6:armhf libstdc++6:armhf libgcc-s1:armhf
+      - name: Install target media binaries
+        env:
+          npm_config_platform: ${{ matrix.platform }}
+          npm_config_arch: ${{ matrix.media_arch }}
+          npm_config_cpu: ${{ matrix.media_arch }}
+          npm_config_os: ${{ matrix.platform }}
+          ELECTRON_SKIP_BINARY_DOWNLOAD: ${{ matrix.skip_electron }}
+        run: npm ci --include=optional
+      - name: Verify target binaries and run tests
+        env:
+          npm_config_platform: ${{ matrix.platform }}
+          npm_config_arch: ${{ matrix.media_arch }}
+        run: |
+          node scripts/verify-runtime.cjs
+          npm test
+      - name: Package desktop application
+        env:
+          npm_config_platform: ${{ matrix.platform }}
+          npm_config_arch: ${{ matrix.media_arch }}
+        run: npm run dist -- ${{ matrix.flags }} --publish never
+      - name: Exercise packaged runtime
+        if: matrix.smoke
+        env:
+          HAMAVA_TARGET_ARCH: ${{ matrix.arch }}
+        run: node scripts/packaged-smoke.cjs
+      - name: Collect release files
+        run: node scripts/collect-release.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hamava-${{ matrix.id }}
+          path: gui/release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+  release:
+    name: Publish versioned release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [validate, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hamava-*
+          path: release-assets
+          merge-multiple: true
+      - name: Generate checksums
+        run: node gui/scripts/checksums.cjs release-assets
+      - name: Create or finish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "Hamava $RELEASE_TAG" --notes-file RELEASE_NOTES.md
+          fi
+          gh release upload "$RELEASE_TAG" release-assets/* --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --latest

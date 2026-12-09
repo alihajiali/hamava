@@ -59,7 +59,7 @@ class Media {
     // Concat demuxer avoids loading full-length audio into memory or dozens of inputs.
     const list=path.join(path.dirname(chunkWavs[0]),'concat.txt');
     const quote=s=>s.replace(/'/g,"'\\''");
-    await fs.writeFile(list,chunkWavs.map(f=>`file '${quote(f)}'`).join('\n'));
+    await fs.writeFile(list,chunkWavs.map(f=>`file '${quote(path.resolve(f).replace(/\\/g,'/'))}'`).join('\n'));
     const args=['-i',config.input_video,'-f','concat','-safe','0','-i',list];
     if(subtitle)args.push('-i',subtitle);
     if(config.original_volume>0&&info.hasAudio)args.push('-filter_complex',`[0:a]volume=${config.original_volume}[orig];[orig][1:a]amix=inputs=2:duration=first:normalize=0[a]`,'-map','0:v:0','-map','[a]');else args.push('-map','0:v:0','-map','1:a:0');

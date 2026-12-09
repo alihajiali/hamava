@@ -1,0 +1,3 @@
+'use strict';
+const fs=require('node:fs/promises');const path=require('node:path');
+(async()=>{const root=path.resolve(__dirname,'..'),dist=path.join(root,'dist'),out=path.join(root,'release-assets');await fs.mkdir(out,{recursive:true});let count=0;for(const entry of await fs.readdir(dist,{withFileTypes:true})){if(!entry.isFile()||!/^Hamava-.*\.(exe|dmg|zip|AppImage|deb|tar\.gz)$/.test(entry.name))continue;await fs.copyFile(path.join(dist,entry.name),path.join(out,entry.name));count++;}if(!count)throw Error('No installers or archives found in '+dist);console.log('Collected '+count+' release files.');})().catch(error=>{console.error(error);process.exitCode=1;});
