@@ -18,7 +18,7 @@ app.whenReady().then(async()=>{
   async function checkLayout(context){return evaluate(`(()=>{
     const issues=[];
     for(const el of [document.documentElement,document.body,document.querySelector('main'),...document.querySelectorAll('.workspace,.editor,.right-panel,.settings-card,.output-card,.status-card,dialog[open],dialog[open] .dialog-content,dialog[open] pre')]){
-      if(el.scrollHeight>el.clientHeight+2||el.scrollWidth>el.clientWidth+2)issues.push({element:el.id||el.className||el.tagName,scroll:[el.scrollWidth,el.scrollHeight],client:[el.clientWidth,el.clientHeight]});
+      if((el.id!=='logs'&&el.scrollHeight>el.clientHeight+2)||el.scrollWidth>el.clientWidth+2)issues.push({element:el.id||el.className||el.tagName,scroll:[el.scrollWidth,el.scrollHeight],client:[el.clientWidth,el.clientHeight]});
     }
     if(issues.length)throw Error(${JSON.stringify(context)}+': '+JSON.stringify(issues));
     return {width:innerWidth,height:innerHeight,locale:document.documentElement.lang,theme:document.documentElement.dataset.theme};
@@ -51,8 +51,10 @@ app.whenReady().then(async()=>{
     for(let i=0;i<35;i++)win.webContents.send('job:event',{type:'log',message:'Line '+i+' '+('long diagnostic '.repeat(8))});
     win.webContents.send('job:event',{type:'exit',code:0,canceled:true});await wait();
     win.webContents.send('job:event',{type:'done',output:'/demo/lecture.fa.mp4'});await wait();await checkLayout('completed output');
-    await evaluate(`document.getElementById('showLogs').click()`);await wait();await checkLayout('long paginated logs');
-    await evaluate(`(()=>{if(document.getElementById('logsPrev').disabled)throw Error('Long logs need pages');document.getElementById('logsPrev').click();if(document.getElementById('logsNext').disabled)throw Error('Next page should be available');document.getElementById('logsLatest').click();if(!document.getElementById('logsNext').disabled)throw Error('Latest must select the final page');document.getElementById('logsDialog').close();})()`);
+    await evaluate(`document.getElementById('showLogs').click()`);await wait();await checkLayout('continuous scrollable logs');
+    await evaluate(`(()=>{const el=document.getElementById('logs');if(!el.textContent.includes('Line 0')||!el.textContent.includes('Line 34'))throw Error('All log lines must be shown');if(el.scrollHeight<=el.clientHeight)throw Error('Logs must scroll');if(el.scrollHeight-el.scrollTop-el.clientHeight>2)throw Error('Logs must follow latest');el.scrollTop=0;el.dispatchEvent(new Event('scroll'));})()`);
+    win.webContents.send('job:event',{type:'log',message:'New line while reading history'});await wait();
+    await evaluate(`(()=>{const el=document.getElementById('logs');if(el.scrollTop!==0)throw Error('Reading position must be preserved');document.getElementById('logsLatest').click();if(el.scrollHeight-el.scrollTop-el.clientHeight>2)throw Error('Latest must scroll to bottom');document.getElementById('logsDialog').close();})()`);
     const locale=process.env.DUB_UI_LOCALE||'en',theme=process.env.DUB_UI_THEME||'dark';
     await evaluate(`(()=>{document.getElementById('uiLanguage').value='${locale}';document.getElementById('uiLanguage').dispatchEvent(new Event('change'));if(document.documentElement.dataset.theme!=='${theme}')document.getElementById('themeToggle').click();})()`);await evaluate('document.fonts.ready.then(()=>true)');await wait();
     if(process.env.DUB_UI_STATE==='dialog')await evaluate("document.getElementById('keySettings').click()");if(process.env.DUB_UI_STATE==='advanced')await evaluate("document.getElementById('openAdvanced').click()");

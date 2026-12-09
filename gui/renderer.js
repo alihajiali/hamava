@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const {t,preferences:normalizePreferences}=window.HamavaI18n;
 let preferences=normalizePreferences({locale:document.documentElement.lang,theme:document.documentElement.dataset.theme});
 let mode='live',busy=false,hasFile=false,hasKey=null,hasConsent=false,selectedFile=null,selectedOutput='',selectedConsent='';
-let state={status:'ready',detail:'chooseFirst',vars:{}},logs='',logPage=-1,logPages=[''],toastTimer;
+let state={status:'ready',detail:'chooseFirst',vars:{}},logs='',followLogs=true,toastTimer;
 const tr=(key,vars)=>t(preferences.locale,key,vars);
 const number=value=>Number(value).toLocaleString(preferences.locale==='fa'?'fa-IR':'en-US');
 function status(status,detail,vars={},raw=false){state={status,detail,vars,raw};renderStatus();}
@@ -49,10 +49,10 @@ function updateSummary(){$('summaryLanguage').textContent=$('language').value===
 function syncActions(){$('start').disabled=busy||!hasFile;$('preview').disabled=busy||!hasFile;$('pickOutput').disabled=busy||!hasFile;}
 function setBusy(value){busy=value;document.querySelectorAll('.editor input,.editor select,.editor button,.settings-dialog input,.settings-dialog select,.voice-dialog input,#saveProxy,#pickConsent,#pickOutput,#start,#preview').forEach(el=>el.disabled=value);$('cancel').hidden=!value;$('activity').hidden=!value;$('start').hidden=value;$('preview').hidden=value;document.body.dataset.busy=String(value);updateVoice();syncActions();}
 function showLogs(){openDialog('logsDialog');}
-function splitLog(text,columns,rows){const lines=[];for(const line of text.split('\n')){const chars=Array.from(line);if(!chars.length)lines.push('');for(let offset=0;offset<chars.length;offset+=columns)lines.push(chars.slice(offset,offset+columns).join(''));}const pages=[];for(let i=0;i<lines.length;i+=rows)pages.push(lines.slice(i,i+rows).join('\n'));return pages.length?pages:[''];}
-function renderLogs(){const el=$('logs'),style=getComputedStyle(el);const canvas=document.createElement('canvas'),context=canvas.getContext('2d');context.font=style.font;const glyph=Math.max(context.measureText('M').width,context.measureText('گ').width,8);const columns=Math.max(24,Math.floor(((el.clientWidth||620)-28)/glyph));const rows=Math.max(4,Math.floor(((el.clientHeight||230)-24)/(parseFloat(style.lineHeight)||18)));logPages=splitLog(logs||tr('noLogs'),columns,rows);const page=logPage<0?logPages.length-1:Math.min(logPage,logPages.length-1);if(logPage>=0)logPage=page;$('logs').textContent=logPages[page];$('logsPage').textContent=tr('page',{current:number(page+1),total:number(logPages.length)});$('logsPrev').disabled=page===0;$('logsNext').disabled=page===logPages.length-1;}
-function log(text){logs=(logs?logs+'\n':'')+text;logs=logs.slice(-60000);renderLogs();}
-$('logsPrev').onclick=()=>{renderLogs();logPage=Math.max(0,(logPage<0?logPages.length-1:logPage)-1);renderLogs();};$('logsNext').onclick=()=>{renderLogs();logPage=Math.min(logPages.length-1,(logPage<0?logPages.length-1:logPage)+1);renderLogs();};$('logsLatest').onclick=()=>{logPage=-1;renderLogs();};$('clearLogs').onclick=()=>{logs='';logPage=-1;renderLogs();};window.addEventListener('resize',renderLogs);
+function renderLogs(){const el=$('logs'),position=el.scrollTop,text=logs||tr('noLogs');if(el.textContent!==text)el.textContent=text;el.scrollTop=followLogs?el.scrollHeight:position;}
+function log(text){logs+=(logs?'\n':'')+text;renderLogs();}
+$('logs').addEventListener('scroll',()=>{const el=$('logs');if(el.clientHeight)followLogs=el.scrollHeight-el.scrollTop-el.clientHeight<24;});
+$('logsLatest').onclick=()=>{followLogs=true;renderLogs();};$('clearLogs').onclick=()=>{logs='';followLogs=true;renderLogs();};window.addEventListener('resize',renderLogs);
 function openKey(){$('keyError').textContent='';openDialog('keyDialog');$('apiKey').focus();}
 function connection(){$('connection').textContent=hasKey===null?tr('checking'):hasKey?'● '+tr('keySaved'):'○ '+tr('keyMissing');}
 $('keySettings').onclick=openKey;$('closeKey').onclick=()=>$('keyDialog').close();
@@ -70,7 +70,7 @@ async function run(preview){
   if(!preview&&$('voiceMode').value==='replicate'&&!hasConsent){openDialog('voiceDialog');return;}
   if(!preview&&$('voiceMode').value==='prebuilt'&&!$('voice').value.trim())throw Error(tr('voiceRequired'));
   for(const id of ['chunk','speed',...($('voiceMode').value==='replicate'?['sampleStart','sampleDuration']:[])])if(!$(id).checkValidity()){if(id==='chunk'||id==='speed'){settingsTab('timing');openDialog('advancedDialog');}else openDialog('voiceDialog');$(id).reportValidity();return;}
-  document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(preview)showLogs();setBusy(true);status(preview?'previewing':'dubbing','preparing');logs='';logPage=-1;renderLogs();$('reveal').hidden=true;
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(preview)showLogs();setBusy(true);status(preview?'previewing':'dubbing','preparing');logs='';followLogs=true;renderLogs();$('reveal').hidden=true;
   try{const result=await window.studio.start({preview,mode,voice_mode:$('voiceMode').value,voice_sample_start:Number($('sampleStart').value),voice_sample_duration:Number($('sampleDuration').value),target_language,language_code,voice:$('voice').value.trim(),student_voice:$('studentVoice').value.trim(),course_topic:$('topic').value,live_model:$('liveModel').value.trim(),understanding_model:$('understandingModel').value.trim(),tts_model:$('ttsModel').value.trim(),live_thinking_level:$('thinking').value,video_resolution:$('resolution').value,design_voice_prompt:mode==='tts'&&$('voiceMode').value==='prebuilt'?$('designVoice').value.trim()||null:null,chunk_duration_sec:Number($('chunk').value)*60,original_volume:Number($('volume').value)/100,max_speedup:Number($('speed').value),export_srt:$('srt').checked,export_notes:$('notes').checked,live_send_video_frames:$('frames').checked,condense_overflow:$('condense').checked,keep_english_terms:$('terms').checked});if(result.skipped){setBusy(false);status('ready','overwriteCanceled');}}
   catch(e){setBusy(false);status('startFailed',e.message,{},true);throw e;}
 }
