@@ -3,6 +3,8 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {utilityProcess,session}=require('electron');
+const startupSmoke=app.isPackaged&&process.env.HAMAVA_PACKAGED_SMOKE==='1';
+if(startupSmoke)app.setPath('userData',require('node:fs').mkdtempSync(path.join(require('node:os').tmpdir(),'hamava-startup-')));
 const {t,preferences:normalizePreferences}=require('./i18n.js');
 const {normalizeProxy,applyProxy,encodeProxy}=require('./engine/proxy.cjs');
 let proxySettings={enabled:false,url:''},proxySaving=false;
@@ -118,7 +120,16 @@ app.whenReady().then(async () => {
     } finally {starting=false;}
   });
   win.on('close',e=>{if(job||starting){e.preventDefault();dialog.showMessageBox(win,{message:T('stopFirst'),buttons:[T('okay')]});}});
-  win.loadFile(path.join(__dirname,'index.html'));
+  if(startupSmoke){
+    const timer=setTimeout(()=>{console.error('Packaged GUI startup timed out');app.exit(1);},20000);
+    win.webContents.on('render-process-gone',(_event,details)=>{console.error('Packaged renderer exited: '+details.reason);app.exit(1);});
+    try{
+      await win.loadFile(path.join(__dirname,'index.html'));
+      await win.webContents.executeJavaScript(`(async()=>{await document.fonts.ready;await new Promise(r=>setTimeout(r,300));if(!window.studio||!document.getElementById('start')||!document.getElementById('networkPanel'))throw Error('Packaged UI or preload failed');const state=await window.studio.status();if(!state.preferences)throw Error('Packaged IPC failed');})()`);
+      console.log('Packaged GUI, preload and IPC: OK');clearTimeout(timer);
+      await fs.rm(app.getPath('userData'),{recursive:true,force:true});app.exit(0);
+    }catch(error){console.error(error);clearTimeout(timer);await fs.rm(app.getPath('userData'),{recursive:true,force:true});app.exit(1);}
+  }else win.loadFile(path.join(__dirname,'index.html'));
 });
 let preferencesFlushed=false;
 app.on('before-quit',event=>{if(!preferencesFlushed){event.preventDefault();preferencesWrite.catch(()=>{}).finally(()=>{preferencesFlushed=true;app.quit();});}});

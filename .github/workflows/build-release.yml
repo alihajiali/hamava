@@ -103,6 +103,8 @@ jobs:
           npm test
       - name: Package desktop application
         env:
+          # Only local ad-hoc signing is used; no certificate credentials are provided.
+          CSC_FOR_PULL_REQUEST: 'true'
           npm_config_platform: ${{ matrix.platform }}
           npm_config_arch: ${{ matrix.media_arch }}
         run: npm run dist -- ${{ matrix.flags }} --publish never
@@ -111,6 +113,11 @@ jobs:
         env:
           HAMAVA_TARGET_ARCH: ${{ matrix.arch }}
         run: node scripts/packaged-smoke.cjs
+      - name: Exercise installed macOS application
+        if: matrix.platform == 'darwin'
+        env:
+          HAMAVA_TARGET_ARCH: ${{ matrix.arch }}
+        run: node scripts/macos-installer-smoke.cjs
       - name: Collect release files
         run: node scripts/collect-release.cjs
       - uses: actions/upload-artifact@v4

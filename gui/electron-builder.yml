@@ -2,6 +2,7 @@ appId: studio.dubbing.desktop
 productName: Hamava
 copyright: Copyright © 2026 Hamava contributors
 npmRebuild: false
+afterPack: scripts/mac-signing.cjs
 asar: true
 files:
   - '*.cjs'
@@ -17,6 +18,11 @@ extraResources:
   - from: ../THIRD_PARTY_NOTICES.md
     to: THIRD_PARTY_NOTICES.md
 mac:
+  identity: '-'
+  timestamp: none
+  hardenedRuntime: true
+  entitlements: assets/entitlements.mac.plist
+  entitlementsInherit: assets/entitlements.mac.plist
   category: public.app-category.video
   target:
     - dmg

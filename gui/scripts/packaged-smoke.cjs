@@ -8,6 +8,10 @@ const resources=platform==='darwin'?path.join(appPath,'Contents','Resources'):pa
 const executable=platform==='darwin'?path.join(appPath,'Contents','MacOS','Hamava'):path.join(appPath,platform==='win32'?'Hamava.exe':'hamava');
 const archive=path.join(resources,'app.asar');
 assert(fs.existsSync(archive),'Packaged app not found: '+archive);
+if(platform==='darwin'){
+  const signature=spawnSync('/usr/bin/codesign',['--verify','--deep','--strict','--verbose=2',appPath],{encoding:'utf8'});
+  assert.equal(signature.status,0,signature.stderr||'Invalid macOS app signature');
+}
 const code=`
 const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 (async()=>{
@@ -28,3 +32,10 @@ const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:
 })().catch(error=>{console.error(error);process.exitCode=1;});`;
 const result=spawnSync(executable,['-e',code],{encoding:'utf8',env:{...process.env,ELECTRON_RUN_AS_NODE:'1'},timeout:60000});
 if(result.stdout)console.log(result.stdout);if(result.stderr)console.error(result.stderr);assert.equal(result.status,0,result.error?.message||'Packaged runtime failed');console.log(`Packaged ${platform}/${arch} runtime, media and fonts: OK`);
+if(platform==='darwin'){
+  const env={...process.env,HAMAVA_PACKAGED_SMOKE:'1'};delete env.ELECTRON_RUN_AS_NODE;
+  const gui=spawnSync(executable,[],{encoding:'utf8',env,timeout:30000});
+  if(gui.stdout)console.log(gui.stdout);if(gui.stderr)console.error(gui.stderr);
+  assert.equal(gui.status,0,gui.error?.message||'Packaged macOS GUI startup failed');
+  assert(gui.stdout.includes('Packaged GUI, preload and IPC: OK'),'Packaged GUI did not finish its startup check');
+}
