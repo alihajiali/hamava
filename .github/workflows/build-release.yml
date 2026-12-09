@@ -78,6 +78,8 @@ jobs:
           npm_config_cpu: ${{ matrix.media_arch }}
           npm_config_os: ${{ matrix.platform }}
           ELECTRON_SKIP_BINARY_DOWNLOAD: ${{ matrix.skip_electron }}
+          # b6.1.1 has no Windows x86 asset; b6.0 is the last available build.
+          FFMPEG_BINARY_RELEASE: ${{ matrix.ffmpeg_release || 'b6.1.1' }}
         run: npm ci --include=optional
       - name: Verify target binaries and run tests
         env:

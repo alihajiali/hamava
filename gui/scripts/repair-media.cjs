@@ -17,7 +17,7 @@ async function response(url,redirects=0){
 }
 async function repair(){
   const pkg=require('ffmpeg-static/package.json');const config=pkg['ffmpeg-static'];const {mediaTarget,mediaPaths}=require('../engine/platform.cjs');const target=mediaTarget();const binary=mediaPaths().ffmpeg;
-  const release=process.env[config['binary-release-tag-env-var']]||config['binary-release-tag'];
+  const release=process.env[config['binary-release-tag-env-var']]||(target.platform==='win32'&&target.arch==='ia32'?'b6.0':config['binary-release-tag']);
   const base=process.env[config['binaries-url-env-var']]||'https://github.com/eugeneware/ffmpeg-static/releases/download';
   const url=`${base}/${release}/ffmpeg-${target.platform}-${target.arch}.gz`;
   const temporary=path.join(path.dirname(binary),`ffmpeg.download-${process.pid}`+(process.platform==='win32'?'.exe':''));

@@ -21,6 +21,7 @@ Do not treat these binaries as MIT-licensed Hamava code.
 
 - Installer and pinned binary release: https://github.com/eugeneware/ffmpeg-static/tree/b6.1.1
 - Binary release assets, platform README and license files: https://github.com/eugeneware/ffmpeg-static/releases/tag/b6.1.1
+- Windows x86 (32-bit) uses the last available upstream binary, b6.0: https://github.com/eugeneware/ffmpeg-static/releases/tag/b6.0
 - FFprobe installer and platform packages: https://github.com/SavageCore/node-ffprobe-installer
 - FFmpeg source and licensing information: https://ffmpeg.org/download.html and https://ffmpeg.org/legal.html
 - GPL v3 text: https://www.gnu.org/licenses/gpl-3.0.txt
