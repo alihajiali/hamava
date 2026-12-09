@@ -79,7 +79,7 @@ function wav(pcm, rate=24000) {
 }
 function timestamp(sec){const ms=Math.max(0,Math.round(sec*1000));return `${String(Math.floor(ms/3600000)).padStart(2,'0')}:${String(Math.floor(ms/60000)%60).padStart(2,'0')}:${String(Math.floor(ms/1000)%60).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`;}
 function srt(segments){return segments.map((s,i)=>`${i+1}\n${timestamp(s.start_sec)} --> ${timestamp(s.end_sec)}\n${s.narration.replace(/<[^>]*>/g,'').trim()}\n`).join('\n');}
-function fingerprint(config,stat,extra={}){const {api_key,workdir,input_video,output_video,preview,...settings}=config;return crypto.createHash('sha256').update(JSON.stringify({version:2,input:input_video,size:stat.size,mtime:stat.mtimeMs,settings,...extra})).digest('hex').slice(0,24);}
+function fingerprint(config,stat,extra={}){const {api_key,workdir,input_video,output_video,preview,network_proxy,...settings}=config;return crypto.createHash('sha256').update(JSON.stringify({version:2,input:input_video,size:stat.size,mtime:stat.mtimeMs,settings,...extra})).digest('hex').slice(0,24);}
 // ffmpeg expects ISO 639-2 metadata, rather than a BCP-47 locale.
 const tags={fa:'fas',en:'eng',ar:'ara',tr:'tur',fr:'fra',de:'deu',es:'spa',ru:'rus',zh:'zho',ja:'jpn',ko:'kor',hi:'hin',pt:'por',it:'ita',sw:'swa'};
 function languageTag(code){const base=code.split('-')[0];return tags[base]||(base.length===3?base:'und');}

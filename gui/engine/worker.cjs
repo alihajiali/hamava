@@ -10,7 +10,7 @@ async function start(config,port,utility=false){
   const log=message=>emit({type:'log',message});
   const options={log};
   // Chromium uses the OS network/proxy and certificate configuration. Node workers remain available for offline CLI tests.
-  if(utility){const {net}=require('electron');options.fetch=net.fetch.bind(net);log('Network transport: Electron / system network settings');}
+  if(utility){const {net}=require('electron');const proxy=require('./proxy.cjs');options.fetch=config.network_proxy?.enabled?proxy.proxyFetch(config.network_proxy):net.fetch.bind(net);options.WebSocket=proxy.proxyWebSocket(config.network_proxy||{enabled:false,url:''});log(config.network_proxy?.enabled?'Network transport: HTTP proxy (Studio + Live)':'Network transport: direct');}
   try{const api=config.preview?undefined:new Gemini(key,controller.signal,options);const result=await runPipeline(config,{signal:controller.signal,emit,api});emit({type:'done',...result});}
   catch(error){if(!controller.signal.aborted){emit({type:'error',message:error.message});process.exitCode=1;}}
   finally{if(utility)setTimeout(()=>process.exit(process.exitCode||0),30);else port.close();}

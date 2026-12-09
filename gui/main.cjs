@@ -4,6 +4,10 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {utilityProcess,session}=require('electron');
 const {t,preferences:normalizePreferences}=require('./i18n.js');
+const {normalizeProxy,applyProxy,encodeProxy}=require('./engine/proxy.cjs');
+let proxySettings={enabled:false,url:''},proxySaving=false;
+const proxyFile=()=>path.join(app.getPath('userData'),'proxy.json');
+const proxySecretFile=()=>path.join(app.getPath('userData'),'proxy.bin');
 let uiPreferences=normalizePreferences({}),preferencesWrite=Promise.resolve();
 const T=(key,vars)=>t(uiPreferences.locale,key,vars);
 const preferencesFile=()=>path.join(app.getPath('userData'),'ui-preferences.json');
@@ -21,12 +25,27 @@ function handle(name, fn) { ipcMain.handle(name, (event, ...args) => {
 }); }
 app.whenReady().then(async () => {
   try{uiPreferences=normalizePreferences(JSON.parse(await fs.readFile(preferencesFile(),'utf8')));}catch{}
+  try{proxySettings=normalizeProxy(JSON.parse(safeStorage.decryptString(await fs.readFile(proxySecretFile()))));}
+  catch{try{proxySettings=normalizeProxy(JSON.parse(await fs.readFile(proxyFile(),'utf8')));}catch{}}
+  await applyProxy(session.defaultSession,proxySettings);
 
   win = new BrowserWindow({width:1100, height:780, minWidth:880, minHeight:640, backgroundColor:uiPreferences.theme==='light'?'#f3f1e8':'#10191e', title:'Hamava | Dubbing Studio', webPreferences:{preload:path.join(__dirname,'preload.cjs'), contextIsolation:true, nodeIntegration:false, sandbox:true}});
   win.webContents.setWindowOpenHandler(() => ({action:'deny'}));
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.session.setPermissionRequestHandler((_w,_p,cb) => cb(false));
-  handle('settings:status', async () => ({hasKey:!!await readKey(),preferences:uiPreferences}));
+  handle('settings:status', async () => ({hasKey:!!await readKey(),preferences:uiPreferences,proxy:proxySettings}));
+  handle('settings:proxy',async value=>{
+    if(job||starting||proxySaving)throw Error(T('proxyBusy'));
+    const next=normalizeProxy(value);proxySaving=true;
+    try{
+      const encrypted=encodeProxy(next,safeStorage);
+      await applyProxy(session.defaultSession,next);
+      await fs.mkdir(app.getPath('userData'),{recursive:true});
+      await fs.writeFile(proxySecretFile()+'.partial',encrypted,{mode:0o600});
+      await fs.rename(proxySecretFile()+'.partial',proxySecretFile());await fs.rm(proxyFile(),{force:true});proxySettings=next;return next;
+    }catch(error){await applyProxy(session.defaultSession,proxySettings);throw error;}
+    finally{proxySaving=false;}
+  });
   handle('settings:preferences', async value=>{
     const next=normalizePreferences(value);uiPreferences=next;preferencesFlushed=false;
     win.setBackgroundColor(next.theme==='light'?'#f3f1e8':'#10191e');
@@ -60,7 +79,7 @@ app.whenReady().then(async () => {
   handle('file:reveal', () => {if(lastOutput) shell.showItemInFolder(lastOutput);});
   handle('job:cancel', () => {if(job){canceled=true;job.postMessage('cancel');}});
   handle('job:start', async settings => {
-    if(job||starting) throw Error(T('jobBusy'));
+    if(job||starting||proxySaving) throw Error(T('jobBusy'));
     starting=true;
     try {
     if(!input) throw Error(T('inputRequired'));
@@ -85,6 +104,7 @@ app.whenReady().then(async () => {
     config.input_video=input; config.output_video=dest;
     config.workdir=path.join(app.getPath('userData'),'jobs',path.parse(input).name);
     config.api_key=api_key; config.preview=!!settings.preview;
+    config.network_proxy=proxySettings;
     if(config.voice_mode==='replicate'&&!settings.preview)config.consent_audio=consentAudio;
     if(settings.preview)config.voice_mode='prebuilt';
     canceled=false;
