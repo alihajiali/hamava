@@ -1,9 +1,13 @@
 'use strict';
 const {app,BrowserWindow,ipcMain}=require('electron');const path=require('node:path');const fs=require('node:fs/promises');const syncFs=require('node:fs');const os=require('node:os');
+const headlessCI=!!process.env.CI;
+const captureScreenshots=!headlessCI||!!process.env.DUB_SCREENSHOT;
+// Linux CI has no reliable GPU/Viz surface. Keep DOM/layout checks, use CPU rendering, and capture only when requested.
+if(headlessCI){app.disableHardwareAcceleration();if(process.platform==='linux')app.commandLine.appendSwitch('disable-dev-shm-usage');}
 const userData=syncFs.mkdtempSync(path.join(os.tmpdir(),'hamava-ui-'));app.setPath('userData',userData);
 let preferences={locale:'en',theme:'dark'};app.on('window-all-closed',()=>{});
 app.whenReady().then(async()=>{
-  const win=new BrowserWindow({width:Number(process.env.DUB_UI_WIDTH)||1100,height:Number(process.env.DUB_UI_HEIGHT)||780,show:false,webPreferences:{preload:path.resolve(__dirname,'../preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false,offscreen:true}});
+  const win=new BrowserWindow({width:Number(process.env.DUB_UI_WIDTH)||1100,height:Number(process.env.DUB_UI_HEIGHT)||780,show:false,webPreferences:{preload:path.resolve(__dirname,'../preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false,offscreen:captureScreenshots}});
   ipcMain.handle('settings:status',()=>({hasKey:true,preferences}));ipcMain.handle('settings:preferences',(_e,p)=>{preferences=p;return p;});
   ipcMain.handle('file:input',()=>({name:'lecture.mp4',path:'/demo/lecture.mp4',size:24*1048576}));ipcMain.handle('file:consent',()=>({name:'consent.wav'}));ipcMain.handle('job:start',()=>({started:true}));
   const errors=[];win.webContents.on('console-message',(details,...args)=>{if(details.level==='error'){errors.push(details.message);console.error('Renderer: '+details.message);}else if(args[0]===3){errors.push(args[1]);console.error(args[1]);}});
@@ -49,7 +53,7 @@ app.whenReady().then(async()=>{
     const locale=process.env.DUB_UI_LOCALE||'en',theme=process.env.DUB_UI_THEME||'dark';
     await evaluate(`(()=>{document.getElementById('uiLanguage').value='${locale}';document.getElementById('uiLanguage').dispatchEvent(new Event('change'));if(document.documentElement.dataset.theme!=='${theme}')document.getElementById('themeToggle').click();})()`);await evaluate('document.fonts.ready.then(()=>true)');await wait();
     if(process.env.DUB_UI_STATE==='dialog')await evaluate("document.getElementById('keySettings').click()");if(process.env.DUB_UI_STATE==='advanced')await evaluate("document.getElementById('openAdvanced').click()");
-    await wait();await checkLayout('final');const shot=await win.webContents.capturePage();await fs.writeFile(process.env.DUB_SCREENSHOT||'/tmp/hamava-bilingual.png',shot.toPNG());console.log(JSON.stringify({layouts,errors}));if(errors.length)process.exitCode=1;
-  }catch(error){console.error(error);try{const shot=await win.webContents.capturePage();await fs.writeFile('/tmp/hamava-ui-failure.png',shot.toPNG());}catch{}process.exitCode=1;}
+    await wait();await checkLayout('final');if(captureScreenshots){const shot=await win.webContents.capturePage();await fs.writeFile(process.env.DUB_SCREENSHOT||'/tmp/hamava-bilingual.png',shot.toPNG());}console.log(JSON.stringify({layouts,errors}));if(errors.length)process.exitCode=1;
+  }catch(error){console.error(error);if(captureScreenshots){try{const shot=await win.webContents.capturePage();await fs.writeFile('/tmp/hamava-ui-failure.png',shot.toPNG());}catch{}}process.exitCode=1;}
   finally{const code=process.exitCode||0;win.destroy();await fs.rm(userData,{recursive:true,force:true}).catch(()=>{});app.exit(code);}
 });

@@ -14,6 +14,7 @@ jobs:
   validate:
     name: Validate source and release version
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     defaults:
@@ -34,9 +35,9 @@ jobs:
         shell: bash
         run: node scripts/release-info.cjs
       - name: Check desktop interface
-        run: xvfb-run -a ./node_modules/.bin/electron --no-sandbox scripts/ui-smoke.cjs
+        run: dbus-run-session -- xvfb-run -a ./node_modules/.bin/electron --no-sandbox scripts/ui-smoke.cjs
       - name: Check network transport without API usage
-        run: xvfb-run -a ./node_modules/.bin/electron --no-sandbox scripts/utility-smoke.cjs
+        run: dbus-run-session -- xvfb-run -a ./node_modules/.bin/electron --no-sandbox scripts/utility-smoke.cjs
   build:
     name: Package ${{ matrix.id }}
     needs: validate
