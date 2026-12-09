@@ -1,0 +1,30 @@
+# Dependencies and build products
+**/node_modules/
+**/dist/
+**/build/
+**/.venv/
+**/venv/
+**/__pycache__/
+**/.pytest_cache/
+*.py[cod]
+*.egg-info/
+# Credentials and machine-specific state
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+# Generated dubbing jobs and media
+.dub_work_*/
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+*.wav
+*.pcm
+*.srt
+*.notes.md
+# Local release staging
+release-assets/

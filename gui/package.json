@@ -1,0 +1,41 @@
+{
+  "name": "dub-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A multilingual desktop dubbing studio powered by Gemini, with resumable processing and a bilingual interface.",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "check": "node scripts/check.cjs",
+    "pack": "node scripts/dist.cjs --dir",
+    "dist": "node scripts/dist.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "test:ui": "electron scripts/ui-smoke.cjs",
+    "postinstall": "node scripts/verify-runtime.cjs",
+    "prestart": "node scripts/verify-runtime.cjs",
+    "repair:media": "node scripts/repair-media.cjs",
+    "test:network": "electron scripts/utility-smoke.cjs",
+    "check:connection": "electron scripts/network-check.cjs"
+  },
+  "devDependencies": {
+    "electron": "43.9.1",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "@ffprobe-installer/ffprobe": "^2.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "author": "Ali HajiAli <90006456+alihajiali@users.noreply.github.com>",
+  "homepage": "https://github.com/alihajiali/hamava",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alihajiali/hamava.git"
+  },
+  "bugs": {
+    "url": "https://github.com/alihajiali/hamava/issues"
+  },
+  "license": "MIT"
+}

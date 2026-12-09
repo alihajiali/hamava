@@ -1,0 +1,45 @@
+appId: studio.dubbing.desktop
+productName: Hamava
+copyright: Copyright © 2026 Hamava contributors
+npmRebuild: false
+asar: true
+files:
+  - '*.cjs'
+  - '*.js'
+  - '*.html'
+  - '*.css'
+  - 'engine/**/*.cjs'
+  - 'assets/**/*'
+asarUnpack:
+  - 'node_modules/ffmpeg-static/**'
+  - 'node_modules/@ffprobe-installer/**'
+extraResources:
+  - from: ../THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
+mac:
+  category: public.app-category.video
+  target:
+    - dmg
+    - zip
+  artifactName: 'Hamava-${version}-macos-${arch}.${ext}'
+win:
+  target:
+    - nsis
+    - portable
+  artifactName: 'Hamava-${version}-windows-${arch}.${ext}'
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: 'Hamava-${version}-windows-${arch}-setup.${ext}'
+portable:
+  artifactName: 'Hamava-${version}-windows-${arch}-portable.${ext}'
+linux:
+  category: AudioVideo
+  executableName: hamava
+  target:
+    - AppImage
+    - deb
+    - tar.gz
+  artifactName: 'Hamava-${version}-linux-${arch}.${ext}'
+deb:
+  maintainer: 'Ali HajiAli <90006456+alihajiali@users.noreply.github.com>'
